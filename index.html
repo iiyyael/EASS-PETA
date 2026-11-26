@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EARTH & SPACE | Cagayan Valley</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header id="home">
+
+    <div class="brand-container">
+        <div class="logo">EARTH & SPACE</div>
+
+        <div class="creator-credit">
+            Simulation by: Lapuz, Rodridguez, Baes
+        </div>
+    </div>
+
+    <nav>
+        <a href="#home">Home</a>
+        <a href="#about">About</a>
+        <a href="#explore">Explore</a>
+        <a href="#references">References</a>
+    </nav>
+
+</header>
+
+    <main class="hero">
+
+        <section class="hero-text">
+
+            <p class="eyebrow">EARTH SCIENCE SIMULATION</p>
+
+            <h1>
+                CAGAYAN VALLEY<br>
+                <span>AND RIVER SYSTEM</span>
+            </h1>
+
+            <h2 id="about">
+                A simulation on the Cagayan Valley
+            </h2>
+
+            <p class="description">
+                The Cagayan River is located in the Cagayan Valley Region (Region II) in northeastern Luzon, Philippines. It is the longest river in the Philippines, flowing through the provinces of Nueva Vizcaya, Isabela, and Cagayan before emptying into the Babuyan Channel.
+It is a major river system surrounded by mountains, hills, plains, and fertile agricultural lands. It plays an important role in irrigation, transportation, fishing, and agriculture.
+
+            </p>
+
+            <button type="button"
+    onclick="document.getElementById('processes').scrollIntoView({behavior: 'smooth'});">
+    SIMULATE
+</button>
+
+            <p class="location">
+                NORTHERN LUZON, PHILIPPINES
+            </p>
+
+        </section>
+
+        <section class="hero-visual">
+
+            <img
+                src="assets/cagayan-valley.png"
+                alt="Illustrated Cagayan Valley landscape with mountains, river, and farmland"
+                class="landscape-image"
+            >
+
+        </section>
+
+    </main>
+<section id="processes" class="processes-section">
+
+    <h2>Explore Exogenic Processes</h2>
+
+    <p>
+        Discover how weathering, erosion, and sedimentation
+        shape the Cagayan Valley and its river system.
+    </p>
+
+    <div class="process-grid">
+
+        <div class="process-card clickable-card" id="weathering-card"
+             role="button" tabindex="0" aria-haspopup="dialog">
+            <h3>Weathering</h3>
+            <p>Explore how rocks break down into smaller pieces.</p>
+            
+        </div>
+
+        <div class="process-card clickable-card" id="erosion-card"
+             role="button" tabindex="0" aria-haspopup="dialog">
+            <h3>Erosion</h3>
+            <p>Discover how water transports weathered materials.</p>
+            
+        </div>
+
+        <div class="process-card clickable-card" id="sedimentation-card"
+             role="button" tabindex="0" aria-haspopup="dialog">
+            <h3>Sedimentation</h3>
+            <p>Learn how transported sediments are deposited.</p>
+            
+        </div>
+
+    </div>
+
+</section>
+
+
+    <section id="conclusion" class="conclusion-section">
+        <div class="text-block">
+            <p class="eyebrow">CONCLUSION</p>
+            <h2>Weathering, Erosion, and Sedimentation Together</h2>
+
+            <p>
+                Overall, weathering, erosion, and sedimentation act like a
+                conveyor belt across the Cagayan Valley. First, rain and the
+                warm weather break down rocks in the surrounding mountains
+                (Sierra Madre, Cordillera Central, and Caraballo) through
+                weathering. Next, erosion washes those broken down rocks, and
+                other sediments into the Cagayan River and its tributaries,
+                reshaping the river's winding banks as it flows north.
+            </p>
+
+            <p>
+                Finally, sedimentation happens when the river slows down on the
+                flat valley floor and meets the sea near Aparri. Dropping all
+                those rocks and sand creates the valley's rich farmland and
+                builds the river delta at the mouth of the river, continually
+                shaping the region's landscape over time.
+            </p>
+        </div>
+    </section>
+
+    <section id="reflection" class="reflection-section">
+        <div class="text-block">
+            <p class="eyebrow">REFLECTIVE QUESTION</p>
+            <blockquote>
+                &ldquo;Why is it important to protect landforms shaped by
+                these processes?&rdquo;
+            </blockquote>
+        </div>
+    </section>
+
+    <section id="references" class="references-section">
+        <h2>References</h2>
+
+        <ul class="reference-list">
+            <li>
+                PAGASA &ndash; Cagayan flood information:
+                <a href="https://www.pagasa.dost.gov.ph/flood/cagayan" target="_blank" rel="noopener">https://www.pagasa.dost.gov.ph/flood/cagayan</a>
+            </li>
+            <li>
+                NEDA Region 2 &ndash; Cagayan Riverine Zone Development Framework Plan 2005&ndash;2030:
+                <a href="https://neda.rdc2.gov.ph/wp-content/uploads/2015/12/Cagayan-Riverine-Zone-Development-Framework-Plan-2005_2030.pdf" target="_blank" rel="noopener">https://neda.rdc2.gov.ph/wp-content/uploads/2015/12/Cagayan-Riverine-Zone-Development-Framework-Plan-2005_2030.pdf</a>
+            </li>
+            <li>
+                JICA report:
+                <a href="https://openjicareport.jica.go.jp/pdf/11871191_02.pdf" target="_blank" rel="noopener">https://openjicareport.jica.go.jp/pdf/11871191_02.pdf</a>
+            </li>
+            <li>
+                Geology of Northern Luzon, Philippines (AAPG Bulletin):
+                <a href="https://pubs.geoscienceworld.org/aapg/aapgbull/article/45/2/137/34813/Geology-of-Northern-Luzon-Philippines1" target="_blank" rel="noopener">https://pubs.geoscienceworld.org/aapg/aapgbull/article/45/2/137/34813/Geology-of-Northern-Luzon-Philippines1</a>
+            </li>
+        </ul>
+    </section>
+
+
+   
+    <div class="modal-overlay" id="weathering-modal" aria-hidden="true">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="weathering-title">
+
+            <button type="button" class="modal-close" id="weathering-close" aria-label="Close">&times;</button>
+
+            <p class="modal-eyebrow">GEOLOGICAL PROCESS</p>
+            <h2 id="weathering-title">Weathering</h2>
+
+            <p>
+                Weathering is the breakdown of rocks, minerals, and soil
+                where they are, without being carried away. It is the
+                first step in shaping a landscape: once rock is broken
+                into smaller pieces, erosion can transport them and
+                sedimentation can deposit them.
+            </p>
+
+          
+           
+
+            <div class="modal-actions">
+                <button type="button" class="modal-secondary" id="weathering-cancel">Close</button>
+                <a href="weathering.html" class="modal-continue">Continue</a>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="erosion-modal" aria-hidden="true">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="erosion-title">
+
+            <button type="button" class="modal-close" id="erosion-close" aria-label="Close">&times;</button>
+
+            <p class="modal-eyebrow">GEOLOGICAL PROCESS</p>
+            <h2 id="erosion-title">Erosion</h2>
+
+            <p>
+                Erosion is the process by which weathered rock, soil, and
+                sediment are picked up and carried away from where they
+                formed. Moving water, wind, and gravity do the work,
+                gradually wearing down high ground and moving material
+                to lower areas.
+            </p>
+
+           
+
+            <div class="modal-actions">
+                <button type="button" class="modal-secondary" id="erosion-cancel">Close</button>
+                <a href="erosion.html" class="modal-continue">Continue</a>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="sedimentation-modal" aria-hidden="true">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="sedimentation-title">
+
+            <button type="button" class="modal-close" id="sedimentation-close" aria-label="Close">&times;</button>
+
+            <p class="modal-eyebrow">GEOLOGICAL PROCESS</p>
+            <h2 id="sedimentation-title">Sedimentation</h2>
+
+            <p>
+                Sedimentation is the settling and buildup of sediment that
+                water, wind, or ice has carried. When the flow slows down
+                and loses energy, heavier particles drop out first,
+                followed by finer ones, forming layers over time.
+            </p>
+
+            
+   
+            <div class="modal-actions">
+                <button type="button" class="modal-secondary" id="sedimentation-cancel">Close</button>
+                <a href="sedimentation.html" class="modal-continue">Continue</a>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+</html>

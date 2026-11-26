@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sedimentation (deposition)</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #f3f1ec; color: #222; }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  p.sub { margin: 0 0 12px; color: #555; }
+  .stage { position: relative; }
+  canvas { width: 100%; height: auto; display: block; border: 2px solid #333; border-radius: 6px; background: #fff; }
+  .panel { position: absolute; background: rgba(255,255,255,0.85); border: 2px solid #333; border-radius: 8px; padding: 6px 10px; font-size: clamp(.62rem, 1.5vw, .82rem); }
+  #sliders { left: 1.5%; right: 1.5%; bottom: 2%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 14px; }
+  #sliders label { display: grid; grid-template-columns: 1fr auto; font-weight: 600; }
+  #sliders input { grid-column: 1 / 3; width: 100%; margin: 2px 0 0; }
+  #btns { top: 2%; right: 1.5%; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #btns button { padding: 7px 10px; border: 2px solid #333; background: #fff; border-radius: 6px; font-size: inherit; cursor: pointer; }
+  #btns button:hover { background: #ffe9a8; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #1f6feb; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Sedimentation (deposition)</h1>
+  <p class="sub">A river drops its sediment where it meets the sea. Watch the land grow.</p>
+
+  <div class="stage">
+    <canvas id="sim" width="800" height="600"></canvas>
+
+    <div class="panel" id="btns">
+      <button id="flood">Flood</button>
+      <button id="toggle">Pause</button>
+      <button id="ff">Fast forward: off</button>
+      <button id="reset">Reset</button>
+    </div>
+
+    <div class="panel" id="sliders">
+      <label>River flow <b id="flowVal">5</b>
+        <input type="range" id="flow" min="1" max="10" value="5"></label>
+      <label>Sediment load <b id="loadVal">5</b>
+        <input type="range" id="load" min="1" max="10" value="5"></label>
+      <label>Wave strength <b id="wavesVal">2</b>
+        <input type="range" id="waves" min="0" max="10" value="2"></label>
+      <label>Coastal current <b id="currentVal">2</b>
+        <input type="range" id="current" min="-5" max="5" value="2"></label>
+    </div>
+  </div>
+</div>
+
+<script>
+
+const GW = 200, GH = 150;       
+const MX = 100, RIVHW = 3;     
+
+const CO = new Int16Array(GW);  
+for (let x = 0; x < GW; x++) {
+  const bump = (c, w, h) => h * Math.exp(-Math.pow((x - c) / w, 2));
+  CO[x] = Math.round(40 - bump(MX, 40, 9) + bump(28, 16, 10) + bump(172, 14, 8) + 2 * Math.sin(x / 9));
+}
+const MOUTHY = CO[MX];          
+const P = { flow: 5, load: 5, waves: 2, current: 2 };
+const chanThr = () => 80 * P.load;   
+
+
+
+const TYPES = [
+  { name: 'Gravel', color: '#6e6e6e', rgb: [110,110,110], land: [150,146,136], thr: 1.0,  base: 0.12, amt: 0.80, share: 0.12, fine: false },
+  { name: 'Sand',   color: '#e0c07a', rgb: [224,192,122], land: [226,200,140], thr: 0.85, base: 0.06, amt: 0.50, share: 0.28, fine: false },
+  { name: 'Silt',   color: '#b98a5e', rgb: [185,138,94],  land: [140,160,78],  thr: 0.6,  base: 0.03, amt: 0.30, share: 0.32, fine: true  },
+  { name: 'Clay',   color: '#a0522d', rgb: [160,82,45],   land: [112,148,66],  thr: 0.45, base: 0.02, amt: 0.15, share: 0.28, fine: true  },
+];
+
+const dep = new Float32Array(GW * GH);     
+const chan = new Float32Array(GW * GH);    
+const plume = new Float32Array(GW * GH);   
+const fp = new Float32Array(GW * GH);      
+const topT = new Uint8Array(GW * GH);      
+let particles, tracers, tally, total, floodTimer, stepNo, strat;
+
+function resetSim() {
+  dep.fill(0); chan.fill(0);
+  for (let y = MOUTHY; y < MOUTHY + 8; y++) for (let x = MX - RIVHW; x <= MX + RIVHW; x++) chan[y * GW + x] = 1e5; plume.fill(0); fp.fill(0); topT.fill(0);
+  particles = []; tracers = []; tally = TYPES.map(() => [0, 0, 0, 0]); total = 0;
+  floodTimer = 0; stepNo = 0; strat = {};
+}
+
+const flooding = () => floodTimer > 0;
+const isLand = (x, y, i) => y < CO[x] ? Math.abs(x - MX) > RIVHW : (dep[i] >= 1 && chan[i] < chanThr());
+
+function spawn() {
+  let r = Math.random(), acc = 0, ty = 3;
+  for (let k = 0; k < TYPES.length; k++) { acc += TYPES[k].share; if (r < acc) { ty = k; break; } }
+  const s0 = 1.2 * (P.flow / 5) * (flooding() ? 1.4 : 1);
+  particles.push({ x: MX + (Math.random() - 0.5) * 5, y: 0, vx: 0, vy: s0, ty });
+}
+
+function deposit(p, cx, cy, i, onLand) {
+  const T = TYPES[p.ty];
+  let zone;
+  if (onLand || (cy < CO[cx] && flooding())) { fp[i] += 0.3; zone = 3; }
+  else if (cy < CO[cx]) { fp[i] += 0.1; zone = 0; }          
+  else {
+    dep[i] += T.amt; topT[i] = p.ty;
+    zone = cy - CO[cx] < 12 ? 0 : (cy - CO[cx] < 35 ? 1 : 2);
+    if (Math.abs(cx - MX) <= 1) {                       
+      const col = strat[cy] || (strat[cy] = []);
+      const last = col[col.length - 1];
+      if (last && last[0] === p.ty) last[1] += T.amt; else col.push([p.ty, T.amt]);
+    }
+  }
+  tally[p.ty][zone]++; total++;
+}
+
+function step() {
+  stepNo++;
+  if (floodTimer > 0) floodTimer--;
+  const rate = P.load * 0.6 * (flooding() ? 2.5 : 1);
+  for (let k = 0; k < Math.floor(rate); k++) spawn();
+  if (Math.random() < rate % 1) spawn();
+
+  for (let n = particles.length - 1; n >= 0; n--) {
+    const p = particles[n], T = TYPES[p.ty];
+    const nx = p.x + p.vx, ny = p.y + p.vy;
+    const cx = Math.floor(nx), cy = Math.floor(ny);
+    if (cx < 1 || cx >= GW - 1 || cy >= GH - 1) { particles.splice(n, 1); continue; }  
+    const i = cy * GW + cx;
+    const land = isLand(cx, cy, i);
+    p.x = nx; p.y = ny;
+    chan[i] += 1; plume[i] = Math.min(1, plume[i] + 0.08);
+
+    let sp = Math.hypot(p.vx, p.vy);
+    const inSea = cy >= CO[cx], d = cy - CO[cx];
+    if (inSea || flooding()) {
+      const drag = land ? 0.9 : 0.96;         
+      p.vx *= drag; p.vy *= drag; sp *= drag;
+      const amp = inSea ? 0.01 + P.waves * 0.005 : 0.01;   
+      const a = (Math.random() - 0.5) * amp, c = Math.cos(a), s = Math.sin(a);
+      const vx = p.vx * c - p.vy * s, vy = p.vx * s + p.vy * c;
+      p.vx = vx + (p.x - MX) * 0.0006; p.vy = vy;
+      if (inSea) {
+        p.vx += P.current * 0.012 * Math.exp(-d / 25);              
+        if (p.ty === 1 && d < 25) p.vy -= P.waves * 0.002;           
+      }
+    } else p.vx = 0;                                   
+
+    let chance = sp < T.thr ? T.base * Math.pow(1 - sp / T.thr, 0.7) : 0.0003;
+    if (cy < CO[cx] && !land) chance = 0;                        
+    if (inSea && p.ty === 1 && P.waves > 0 && Math.abs(d - (4 + P.waves * 0.8)) < 2) chance *= 3;   
+    if (land) chance = Math.max(chance, T.fine ? 0.004 : 0.1);   
+    if (Math.random() < chance) { deposit(p, cx, cy, i, land && flooding()); particles.splice(n, 1); }
+  }
+
+ 
+  for (let n = tracers.length - 1; n >= 0; n--) {
+    const t = tracers[n];
+    t.x += t.vx; t.y += t.vy;
+    const cx = Math.floor(t.x), cy = Math.floor(t.y);
+    if (cx < 1 || cx >= GW - 1 || cy >= GH - 1) { tracers.splice(n, 1); continue; }
+    if (cy >= CO[cx]) {
+      const i = cy * GW + cx, d = cy - CO[cx];
+      if (dep[i] >= 1 && chan[i] < chanThr()) { tracers.splice(n, 1); continue; }   
+      t.vx *= 0.96; t.vy *= 0.96;
+      const a = (Math.random() - 0.5) * (0.04 + P.waves * 0.015), c = Math.cos(a), s2 = Math.sin(a);
+      const vx = t.vx * c - t.vy * s2; t.vy = t.vx * s2 + t.vy * c;
+      t.vx = vx + (t.x - MX) * 0.0006 + P.current * 0.012 * Math.exp(-d / 25);
+      if (Math.hypot(t.vx, t.vy) < 0.1) { tracers.splice(n, 1); continue; }
+    } else if (Math.abs(cx - MX) > RIVHW) { tracers.splice(n, 1); continue; }
+    else t.vx = 0;
+    t.h.push([t.x, t.y]); if (t.h.length > 5) t.h.shift();
+  }
+
+  if (stepNo % 30 === 0) for (let k = 0; k < chan.length; k++) chan[k] *= 0.9;
+
+  
+  const tries = P.waves * 10;
+  for (let k = 0; k < tries; k++) {
+    const x = 1 + Math.floor(Math.random() * (GW - 2)), y = 10 + Math.floor(Math.random() * (GH - 12));
+    const i = y * GW + x;
+    if (dep[i] >= 1 && chan[i] < chanThr() &&
+        (dep[i - 1] < 1 || dep[i + 1] < 1 || dep[i + GW] < 1 || dep[i - GW] < 1)) dep[i] -= 0.06;
+  }
+}
+resetSim();
+
+const canvas = document.getElementById('sim'), ctx = canvas.getContext('2d');
+const small = document.createElement('canvas'); small.width = GW; small.height = GH;
+const sctx = small.getContext('2d'), img = sctx.createImageData(GW, GH), px = new Uint32Array(img.data.buffer);
+const pack = (r, g, b) => (255 << 24) | (b << 16) | (g << 8) | r;
+
+let tick = 0;
+function paint() {
+  tick++;
+  const wv = P.waves;
+  for (let y = 0; y < GH; y++) {
+    for (let x = 0; x < GW; x++) {
+      const i = y * GW + x, co = CO[x], n = ((x * 7 + y * 13) % 5) * 2;
+      let r, g, b;
+      if (y < co) {
+        const f = Math.min(1, fp[i]);
+        if (Math.abs(x - MX) <= RIVHW) { r = 85; g = 190; b = 208; }
+        else if (co - y <= 3) { r = 226 - n - 25 * f; g = 205 - n - 15 * f; b = 150 - n - 10 * f; }   
+        else { r = 88 - 26 * f + n * 0.5; g = 148 - 30 * f + n; b = 50 - 10 * f; }
+      } else {
+        const d = y - co, t = Math.min(1, (y - MOUTHY) / (GH - MOUTHY));
+        r = 70 - 45 * t; g = 172 - 80 * t; b = 205 - 50 * t;
+        const sh = Math.exp(-d / 9);                       
+        r += (150 - r) * sh * 0.5; g += (210 - g) * sh * 0.5; b += (195 - b) * sh * 0.35;
+        const pl = plume[i];
+        if (pl > 0.01) { const k = Math.min(0.25, pl * 0.25); r += (190 - r) * k; g += (150 - g) * k; b += (105 - b) * k; plume[i] *= 0.94; }
+        if (wv > 0 && d < 22) {                            
+          const w = Math.sin(d * 0.9 + tick * 0.1 * (0.6 + wv * 0.1));
+          if (w > 0.85) { const k = (w - 0.85) / 0.15 * Math.exp(-d / 14) * (0.15 + wv * 0.05); r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; }
+        }
+        if (d <= 1) { const k = 0.35 + 0.25 * Math.sin(tick * 0.08 + x * 0.2); r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; }
+        const dp = dep[i];
+        if (dp > 0) {
+          if (dp >= 1 && chan[i] < chanThr()) {
+            const c = TYPES[topT[i]].land, f = Math.min(1, fp[i]);
+            r = c[0] - 25 * f; g = c[1] - 20 * f; b = c[2] - 10 * f;
+          } else if (dp >= 1) { r = 100; g = 215; b = 225; }          // active channel
+          else { const c = TYPES[topT[i]].rgb, k = Math.min(0.85, dp * 0.9); r += (c[0] - r) * k; g += (c[1] - g) * k; b += (c[2] - b) * k; }
+        }
+      }
+      px[i] = pack(r | 0, g | 0, b | 0);
+    }
+  }
+  sctx.putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(small, 0, 0, canvas.width, canvas.height);
+
+  
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (const t of tracers) {
+    if (t.h.length < 2) continue;
+    ctx.moveTo(t.h[0][0] * 4, t.h[0][1] * 4);
+    for (let k = 1; k < t.h.length; k++) ctx.lineTo(t.h[k][0] * 4, t.h[k][1] * 4);
+  }
+  ctx.stroke();
+
+  ctx.font = 'bold 16px system-ui'; ctx.lineWidth = 4; ctx.lineJoin = 'round';
+  const label = (s, x, y) => { ctx.strokeStyle = '#000'; ctx.strokeText(s, x, y); ctx.fillStyle = '#fff'; ctx.fillText(s, x, y); };
+  label('River', 430, 60); label('Sandy beach', 8, CO[2] * 4 - 14); label('Sea', 12, 530);
+  if (P.current !== 0) label(P.current > 0 ? 'Coastal current →' : '← Coastal current', P.current > 0 ? 560 : 40, 530);
+  if (flooding()) label('FLOOD', 700, 28);
+}
+
+
+let running = true, fast = false;
+function loop() {
+  if (running) { for (let k = 0; k < (fast ? 5 : 1); k++) step(); }
+  paint();
+  requestAnimationFrame(loop);
+}
+
+['flow', 'load', 'waves', 'current'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', () => { P[id] = +el.value; document.getElementById(id + 'Val').textContent = el.value; });
+});
+document.getElementById('flood').onclick = () => {
+  floodTimer = 700;
+};
+document.getElementById('toggle').onclick = e => { running = !running; e.target.textContent = running ? 'Pause' : 'Resume'; };
+document.getElementById('ff').onclick = e => { fast = !fast; e.target.textContent = 'Fast forward: ' + (fast ? 'on' : 'off'); };
+document.getElementById('reset').onclick = () => { resetSim(); };
+
+loop();
+</script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sedimentation Simulation | EARTH & SPACE</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .sim-page {
+            padding: 50px 7% 70px;
+            text-align: center;
+        }
+
+        .sim-page h1 {
+            font-size: clamp(30px, 4vw, 44px);
+            margin-bottom: 12px;
+        }
+
+        .sim-page > p {
+            max-width: 650px;
+            margin: 0 auto 30px;
+            color: #62766A;
+            line-height: 1.7;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 24px;
+            color: #287A50;
+            font-size: 14px;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        .back-link:hover {
+            color: #278BBD;
+        }
+
+        /* HTML simulation frame: sized to fit the river delta simulation (800 x 600 canvas plus title) */
+        .sim-wrap {
+            width: 100%;
+            max-width: 920px;
+            margin: 0 auto;
+            padding: 8px;
+            background: #FFFFFF;
+            border: 1px solid #DCEBE2;
+            border-radius: 22px;
+            box-shadow: 0 15px 35px rgba(35,73,54,0.15);
+        }
+
+        .sim-wrap iframe {
+            display: block;
+            width: 100%;
+            aspect-ratio: 8 / 7;
+            min-height: 480px;
+            border: 0;
+            border-radius: 16px;
+            background: #FFFFFF;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="brand-container">
+            <div class="logo">EARTH & SPACE</div>
+        </div>
+        <nav>
+            <a href="index.html">Home</a>
+            <a href="index.html#processes">Explore</a>
+        </nav>
+    </header>
+
+    <main class="sim-page">
+
+        <a href="index.html#processes" class="back-link">Back to processes</a>
+
+        <h1>Sedimentation <span>Simulation</span></h1>
+
+        <p>Learn how transported sediments are deposited.</p>
+
+        <div class="sim-wrap">
+
+            <iframe
+                src="deposition.html"
+                title="Sedimentation simulation"
+                loading="lazy"
+                allowfullscreen></iframe>
+        </div>
+
+    </main>
+
+</body>
+</html>
